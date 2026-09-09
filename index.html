@@ -319,6 +319,27 @@ body {
 }
 .btn-new-staff:hover { border-color: var(--primary); background: var(--primary-light); }
 
+.btn-csv {
+  margin-top: 8px;
+  display: block;
+  position: relative;
+  text-align: center;
+}
+
+.btn-csv input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.csv-note {
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: #888;
+  line-height: 1.35;
+}
+
 /* ─── Preview area ─── */
 .preview-area {
   flex: 1;
@@ -632,6 +653,11 @@ body.editing .btn-edit-staff { opacity: 0.3; pointer-events: none; cursor: defau
       </div>
 
       <button class="btn-new-staff" id="newStaffBtn" onclick="toggleForm(true)">＋ Add Staff Member</button>
+      <label class="btn-new-staff btn-csv">
+        ⬆ Import Staff CSV
+        <input type="file" accept=".csv,text/csv" onchange="importStaffCsv(event)" />
+      </label>
+      <div class="csv-note">Use columns: <strong>name</strong>, <strong>role</strong>, <strong>photo_url</strong> (optional).</div>
     </div>
 
   </div><!-- end sidebar -->
@@ -931,6 +957,129 @@ function removeStaff(id) {
   state.staff = state.staff.filter(s => s.id !== id);
   renderAll();
   queueAutosave();
+}
+
+function importStaffCsv(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const csvText = String(e.target.result || '');
+    const rows = parseCsvRows(csvText).filter(r => r.some(cell => String(cell).trim() !== ''));
+
+    if (rows.length < 2) {
+      setSaveStatus('CSV is empty or missing rows', true);
+      event.target.value = '';
+      return;
+    }
+
+    const headers = rows[0].map(normalizeHeader);
+    const nameIndex = findHeaderIndex(headers, ['name', 'full_name', 'staff_name', 'employee_name']);
+    const roleIndex = findHeaderIndex(headers, ['role', 'job_title', 'title', 'position']);
+    const photoIndex = findHeaderIndex(headers, ['photo_url', 'photo', 'image_url', 'image', 'photo_link']);
+
+    if (nameIndex === -1) {
+      setSaveStatus('CSV needs a name column', true);
+      event.target.value = '';
+      return;
+    }
+
+    let added = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      const name = (row[nameIndex] || '').trim();
+      if (!name) continue;
+
+      const role = roleIndex >= 0 ? (row[roleIndex] || '').trim() : '';
+      const photoRaw = photoIndex >= 0 ? (row[photoIndex] || '').trim() : '';
+
+      state.staff.push({
+        id: nextId++,
+        name,
+        role: role || 'Staff Member',
+        photoSrc: normalizePhotoCell(photoRaw)
+      });
+      added++;
+    }
+
+    renderAll();
+    queueAutosave();
+    setSaveStatus(`Imported ${added} staff`, false);
+    event.target.value = '';
+  };
+
+  reader.onerror = () => {
+    setSaveStatus('Could not read CSV file', true);
+    event.target.value = '';
+  };
+
+  reader.readAsText(file);
+}
+
+function normalizeHeader(header) {
+  return String(header || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_');
+}
+
+function findHeaderIndex(headers, names) {
+  for (const n of names) {
+    const idx = headers.indexOf(n);
+    if (idx >= 0) return idx;
+  }
+  return -1;
+}
+
+function normalizePhotoCell(value) {
+  const v = String(value || '').trim();
+  if (!v) return null;
+  if (/^https?:\/\//i.test(v)) return v;
+  if (/^data:image\//i.test(v)) return v;
+  return null;
+}
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (ch === '"') {
+      if (inQuotes && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (ch === ',' && !inQuotes) {
+      row.push(cell);
+      cell = '';
+      continue;
+    }
+
+    if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      continue;
+    }
+
+    cell += ch;
+  }
+
+  row.push(cell);
+  rows.push(row);
+  return rows;
 }
 
 /* ════════════════════════════════════
