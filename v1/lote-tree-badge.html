@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lote Tree Nursery — Staff Badge Template</title>
+  <style>
+    @page { size: A4; margin: 15mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 20px;
+      gap: 16px;
+    }
+
+    h1 { font-size: 15px; color: #2e7d32; font-weight: 700; }
+
+    p.instructions {
+      font-size: 11.5px;
+      color: #666;
+      text-align: center;
+      max-width: 560px;
+      line-height: 1.7;
+    }
+
+    /* ── Logo upload control ── */
+    .logo-upload-panel {
+      background: white;
+      border: 1.5px dashed #a5d6a7;
+      border-radius: 8px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.2s;
+    }
+    .logo-upload-panel:hover { border-color: #2e7d32; }
+
+    .logo-upload-panel input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    #logoPreview {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      display: none;
+      border-radius: 4px;
+    }
+
+    .logo-upload-icon {
+      width: 40px;
+      height: 40px;
+      background: #e8f5e9;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-upload-text { font-size: 12px; color: #444; line-height: 1.5; }
+    .logo-upload-text strong { color: #2e7d32; display: block; font-size: 13px; }
+
+    /* ── Badge grid ── */
+    .badge-sheet {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10mm;
+      justify-content: center;
+    }
+
+    /* Credit card: 85.6mm × 54mm */
+    .badge {
+      width: 85.6mm;
+      height: 54mm;
+      background: #ffffff;
+      border-radius: 4mm;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      border: 0.4mm solid #c8e6c9;
+    }
+
+    /* ── Header: logo left + name right ── */
+    .badge-header {
+      background: #2e7d32;
+      display: flex;
+      align-items: center;
+      gap: 2mm;
+      padding: 1.5mm 2.5mm;
+      flex-shrink: 0;
+    }
+
+    .header-logo-wrap {
+      width: 9mm;
+      height: 9mm;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .header-logo-wrap .logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    .header-logo-wrap .logo-fallback {
+      font-size: 12pt;
+      line-height: 1;
+    }
+
+    .header-text {
+      flex: 1;
+      color: white;
+    }
+
+    .nursery-name {
+      font-size: 6.5pt;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      line-height: 1.3;
+    }
+
+    .nursery-tagline {
+      font-size: 4.8pt;
+      opacity: 0.85;
+      letter-spacing: 0.1px;
+      line-height: 1.4;
+    }
+
+    /* ── Body ── */
+    .badge-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      padding: 2.5mm 3mm;
+      gap: 3mm;
+      background: linear-gradient(135deg, #ffffff 55%, #e8f5e9 100%);
+    }
+
+    /* Staff photo */
+    .photo-area {
+      width: 22mm;
+      height: 27mm;
+      flex-shrink: 0;
+      border-radius: 2mm;
+      border: 0.5mm solid #a5d6a7;
+      background: #e8f5e9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .photo-area img.staff-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .photo-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1mm;
+      pointer-events: none;
+    }
+
+    .photo-placeholder svg { width: 9mm; height: 9mm; }
+    .photo-placeholder span { font-size: 3.8pt; color: #a5d6a7; text-align: center; }
+
+    .photo-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* Staff info */
+    .staff-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.5mm;
+    }
+
+    .staff-name {
+      font-size: 9pt;
+      font-weight: 700;
+      color: #1b5e20;
+      line-height: 1.2;
+      outline: none;
+      border-bottom: 0.3mm dashed transparent;
+    }
+    .staff-name:focus { border-bottom-color: #a5d6a7; }
+
+    .staff-role {
+      font-size: 6pt;
+      color: #388e3c;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      outline: none;
+      border-bottom: 0.3mm dashed transparent;
+    }
+    .staff-role:focus { border-bottom-color: #a5d6a7; }
+
+    .divider {
+      width: 14mm;
+      height: 0.3mm;
+      background: #c8e6c9;
+      margin: 0.2mm 0;
+    }
+
+    .staff-label {
+      font-size: 4.5pt;
+      color: #aaa;
+      letter-spacing: 0.5px;
+    }
+
+    
+
+    /* ── Motto input ── */
+    .motto-panel {
+      background: white;
+      border: 1.5px solid #c8e6c9;
+      border-radius: 8px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .motto-panel label {
+      font-size: 12px;
+      color: #2e7d32;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .motto-panel input[type="text"] {
+      flex: 1;
+      border: none;
+      border-bottom: 1.5px solid #a5d6a7;
+      outline: none;
+      font-size: 12px;
+      color: #333;
+      padding: 3px 2px;
+      background: transparent;
+    }
+
+    .motto-panel input[type="text"]:focus {
+      border-bottom-color: #2e7d32;
+    }
+
+    /* ── Print ── */
+    @media print {
+      body { background: white; padding: 0; gap: 0; }
+      h1, p.instructions, .logo-upload-panel { display: none; }
+      .badge-sheet { gap: 8mm; padding: 5mm; }
+      .badge {
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌿 Lote Tree Nursery — Staff Badge Template</h1>
+
+  <p class="instructions">
+    1. <strong>Upload your logo</strong> below — it will appear on all badges instantly.<br>
+    2. <strong>Click a name or job title</strong> to type on the badge.<br>
+    3. <strong>Click the photo area</strong> to upload each staff member's photo.<br>
+    4. Press <strong>Ctrl + P</strong> to print — A4 paper, 100% scale, enable background graphics.
+  </p>
+
+  <!-- Single logo upload applies to all badges -->
+  <label class="logo-upload-panel">
+    <div class="logo-upload-icon" id="logoIconWrap">🌿</div>
+    <img id="logoPreview" src="" alt="Logo preview" />
+    <div class="logo-upload-text">
+      <strong>Upload Nursery Logo</strong>
+      Click here to choose your logo image (PNG or JPG).<br>
+      It will appear on every badge automatically.
+    </div>
+    <input type="file" accept="image/*" onchange="loadLogo(event)" />
+  </label>
+
+  <!-- Motto input applies to all badges -->
+  <div class="motto-panel">
+    <label for="mottoInput">🌿 Motto:</label>
+    <input type="text" id="mottoInput"
+      value="Every child at Lote Tree Nursery is our top priority on all of life"
+      oninput="updateMotto(this.value)"
+      placeholder="Enter your nursery motto…" />
+  </div>
+
+    <!-- ── Badge template (repeated 4×) ── -->
+
+    <!-- Badge 1 -->
+    <div class="badge">
+      <div class="badge-header">
+        <div class="header-logo-wrap">
+          <img class="logo-img" src="" alt="Logo" />
+          <span class="logo-fallback">🌿</span>
+        </div>
+        <div class="header-text">
+          <div class="nursery-name">Lote Tree Nursery</div>
+          <div class="nursery-tagline">Every child at Lote Tree Nursery is our top priority on all of life</div>
+        </div>
+      </div>
+      <div class="badge-body">
+        <div class="photo-area">
+          <img class="staff-photo" id="photo1" src="" alt="Staff photo" />
+          <div class="photo-placeholder" id="ph1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#81c784" stroke-width="1.5">
+              <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            </svg>
+            <span>Click to add<br>photo</span>
+          </div>
+          <input type="file" accept="image/*" onchange="loadPhoto(event,'photo1','ph1')" />
+        </div>
+        <div class="staff-info">
+          <div class="staff-name" contenteditable="true">Full Name</div>
+          <div class="divider"></div>
+          <div class="staff-role" contenteditable="true">Job Title</div>
+          <div class="staff-label">STAFF MEMBER</div>
+        </div>
+      </div></div>
+
+    <!-- Badge 2 -->
+    <div class="badge">
+      <div class="badge-header">
+        <div class="header-logo-wrap">
+          <img class="logo-img" src="" alt="Logo" />
+          <span class="logo-fallback">🌿</span>
+        </div>
+        <div class="header-text">
+          <div class="nursery-name">Lote Tree Nursery</div>
+          <div class="nursery-tagline">Every child at Lote Tree Nursery is our top priority on all of life</div>
+        </div>
+      </div>
+      <div class="badge-body">
+        <div class="photo-area">
+          <img class="staff-photo" id="photo2" src="" alt="Staff photo" />
+          <div class="photo-placeholder" id="ph2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#81c784" stroke-width="1.5">
+              <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            </svg>
+            <span>Click to add<br>photo</span>
+          </div>
+          <input type="file" accept="image/*" onchange="loadPhoto(event,'photo2','ph2')" />
+        </div>
+        <div class="staff-info">
+          <div class="staff-name" contenteditable="true">Full Name</div>
+          <div class="divider"></div>
+          <div class="staff-role" contenteditable="true">Job Title</div>
+          <div class="staff-label">STAFF MEMBER</div>
+        </div>
+      </div></div>
+
+    <!-- Badge 3 -->
+    <div class="badge">
+      <div class="badge-header">
+        <div class="header-logo-wrap">
+          <img class="logo-img" src="" alt="Logo" />
+          <span class="logo-fallback">🌿</span>
+        </div>
+        <div class="header-text">
+          <div class="nursery-name">Lote Tree Nursery</div>
+          <div class="nursery-tagline">Every child at Lote Tree Nursery is our top priority on all of life</div>
+        </div>
+      </div>
+      <div class="badge-body">
+        <div class="photo-area">
+          <img class="staff-photo" id="photo3" src="" alt="Staff photo" />
+          <div class="photo-placeholder" id="ph3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#81c784" stroke-width="1.5">
+              <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            </svg>
+            <span>Click to add<br>photo</span>
+          </div>
+          <input type="file" accept="image/*" onchange="loadPhoto(event,'photo3','ph3')" />
+        </div>
+        <div class="staff-info">
+          <div class="staff-name" contenteditable="true">Full Name</div>
+          <div class="divider"></div>
+          <div class="staff-role" contenteditable="true">Job Title</div>
+          <div class="staff-label">STAFF MEMBER</div>
+        </div>
+      </div></div>
+
+    <!-- Badge 4 -->
+    <div class="badge">
+      <div class="badge-header">
+        <div class="header-logo-wrap">
+          <img class="logo-img" src="" alt="Logo" />
+          <span class="logo-fallback">🌿</span>
+        </div>
+        <div class="header-text">
+          <div class="nursery-name">Lote Tree Nursery</div>
+          <div class="nursery-tagline">Every child at Lote Tree Nursery is our top priority on all of life</div>
+        </div>
+      </div>
+      <div class="badge-body">
+        <div class="photo-area">
+          <img class="staff-photo" id="photo4" src="" alt="Staff photo" />
+          <div class="photo-placeholder" id="ph4">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#81c784" stroke-width="1.5">
+              <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            </svg>
+            <span>Click to add<br>photo</span>
+          </div>
+          <input type="file" accept="image/*" onchange="loadPhoto(event,'photo4','ph4')" />
+        </div>
+        <div class="staff-info">
+          <div class="staff-name" contenteditable="true">Full Name</div>
+          <div class="divider"></div>
+          <div class="staff-role" contenteditable="true">Job Title</div>
+          <div class="staff-label">STAFF MEMBER</div>
+        </div>
+      </div></div>
+
+  </div><!-- end badge-sheet -->
+
+  <script>
+    /* Update motto on all badges */
+    function updateMotto(text) {
+      document.querySelectorAll('.nursery-tagline').forEach(el => el.textContent = text);
+    }
+
+    /* Upload logo → apply to ALL badges at once */
+    function loadLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const src = e.target.result;
+
+        /* Update the preview strip */
+        const preview = document.getElementById('logoPreview');
+        preview.src = src;
+        preview.style.display = 'block';
+        document.getElementById('logoIconWrap').style.display = 'none';
+
+        /* Update every badge header logo */
+        document.querySelectorAll('.header-logo-wrap').forEach(wrap => {
+          const img = wrap.querySelector('.logo-img');
+          const fallback = wrap.querySelector('.logo-fallback');
+          img.src = src;
+          img.style.display = 'block';
+          if (fallback) fallback.style.display = 'none';
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* Upload individual staff photo */
+    function loadPhoto(event, imgId, phId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById(imgId);
+        const ph  = document.getElementById(phId);
+        img.src = e.target.result;
+        img.style.display = 'block';
+        if (ph) ph.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+  </script>
+
+</body>
+</html>
