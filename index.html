@@ -15,6 +15,10 @@
   --primary-mid: #388e3c;
   --accent: #a5d6a7;
   --sidebar-w: 300px;
+  --logo-size: 12mm; /* default logo size */
+  --name-size: 9pt;    /* badge name */
+  --role-size: 6pt;    /* job title */
+  --sublabel-size: 4.5pt; /* small sublabel */
 }
 
 body {
@@ -368,7 +372,7 @@ body {
 /* ─── BADGE ─── */
 .badge {
   width: 85.6mm;
-  height: 54mm;
+  height: 53mm;
   background: white;
   border-radius: 4mm;
   overflow: hidden;
@@ -377,6 +381,10 @@ body {
   box-shadow: 0 3px 12px rgba(0,0,0,0.14);
   border: 0.4mm solid var(--accent);
   flex-shrink: 0;
+  position: relative;
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: var(--logo-size);
 }
 
 .badge-header {
@@ -386,18 +394,11 @@ body {
   gap: 2mm;
   padding: 1.8mm 2.5mm;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
-.badge-logo {
-  width: 9mm; height: 9mm;
-  flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  overflow: hidden;
-}
-.badge-logo img { width: 100%; height: 100%; object-fit: contain; }
-.badge-logo .logo-emoji { font-size: 13pt; }
-
-.badge-header-text { flex: 1; color: white; }
+.badge-header-text { flex: 1 1 auto; min-width: 0; color: white; overflow: hidden; }
 .badge-nursery-name { font-size: 6.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; line-height: 1.3; }
 .badge-motto { font-size: 4.8pt; opacity: 0.82; line-height: 1.5; }
 
@@ -406,12 +407,13 @@ body {
   display: flex;
   align-items: center;
   padding: 2.5mm 3mm;
-  gap: 3mm;
-  background: linear-gradient(135deg, #ffffff 55%, var(--primary-light) 100%);
+  gap: 2mm; /* tightened to make room for larger photo */
+  position: relative;
+  z-index: 1;
 }
 
 .badge-photo {
-  width: 22mm; height: 27mm;
+ width: 30mm; height: 36mm; /* larger portrait photo */
   flex-shrink: 0;
   border-radius: 2mm;
   border: 0.5mm solid var(--accent);
@@ -420,13 +422,13 @@ body {
   overflow: hidden;
 }
 .badge-photo img { width: 100%; height: 100%; object-fit: cover; }
-.badge-photo .no-photo { font-size: 22pt; opacity: 0.35; }
+.badge-photo .no-photo { font-size: 26pt; opacity: 0.35; }
 
-.badge-info { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.5mm; }
-.badge-name { font-size: 9pt; font-weight: 700; color: var(--primary-dark); line-height: 1.2; }
+.badge-info { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.5mm; transform: translateY(-5mm); }
+.badge-name { font-size: var(--name-size); font-weight: 700; color: var(--primary-dark); line-height: 1.2; }
 .badge-divider { width: 14mm; height: 0.3mm; background: var(--accent); }
-.badge-role { font-size: 6pt; color: var(--primary-mid); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
-.badge-sublabel { font-size: 4.5pt; color: #aaa; letter-spacing: 0.5px; }
+.badge-role { font-size: var(--role-size); color: var(--primary-mid); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.badge-sublabel { font-size: var(--sublabel-size); color: #000; letter-spacing: 0.5px; }
 
 
 
@@ -615,6 +617,40 @@ body.editing .btn-edit-staff { opacity: 0.3; pointer-events: none; cursor: defau
           <input type="file" accept="image/*" onchange="loadLogo(event)" />
         </label>
       </div>
+
+      <div class="field">
+        <label>Logo size (mm)</label>
+        <input type="range" id="logoSizeRange" min="6" max="24" value="12" oninput="onLogoSizeChange(this.value)" onchange="onLogoSizeChange(this.value)" />
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+          <input type="number" id="logoSizeNumber" value="12" min="6" max="24" style="width:78px;padding:6px;border-radius:6px;border:1.5px solid #e0e0e0" oninput="onLogoSizeNumberChange(this.value)" />
+          <span style="font-size:13px;color:#666">mm</span>
+          <button class="btn-cancel" style="margin-left:auto;padding:6px 8px;font-size:12px" onclick="resetLogoSize()">Reset</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Text sizes (pt)</label>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="width:64px;font-weight:600">Name</label>
+            <input type="range" id="nameSizeRange" min="6" max="14" value="9" oninput="onNameSizeChange(this.value)" />
+            <input type="number" id="nameSizeNumber" min="6" max="14" value="9" style="width:64px;padding:6px;border-radius:6px;border:1.5px solid #e0e0e0" oninput="onNameSizeNumberChange(this.value)" />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="width:64px;font-weight:600">Role</label>
+            <input type="range" id="roleSizeRange" min="5" max="12" value="6" oninput="onRoleSizeChange(this.value)" />
+            <input type="number" id="roleSizeNumber" min="5" max="12" value="6" style="width:64px;padding:6px;border-radius:6px;border:1.5px solid #e0e0e0" oninput="onRoleSizeNumberChange(this.value)" />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="width:64px;font-weight:600">Sublabel</label>
+            <input type="range" id="sublabelSizeRange" min="3" max="8" step="0.5" value="4.5" oninput="onSublabelSizeChange(this.value)" />
+            <input type="number" id="sublabelSizeNumber" min="3" max="8" step="0.5" value="4.5" style="width:64px;padding:6px;border-radius:6px;border:1.5px solid #e0e0e0" oninput="onSublabelSizeNumberChange(this.value)" />
+          </div>
+          <div style="display:flex">
+            <button class="btn-cancel" style="margin-left:auto" onclick="resetTextSizes()">Reset text sizes</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Design -->
@@ -664,7 +700,7 @@ body.editing .btn-edit-staff { opacity: 0.3; pointer-events: none; cursor: defau
 
   <!-- ═══ PREVIEW ═══ -->
   <div class="preview-area">
-    <div class="preview-label">Live Badge Preview — credit card size (85.6 × 54 mm)</div>
+    <div class="preview-label">Live Badge Preview — credit card size (85.6 × 53 mm)</div>
     <div class="badge-grid" id="badgeGrid"></div>
   </div>
 
@@ -679,6 +715,10 @@ const state = {
   motto: 'Where every child comes first',
   logoSrc: null,
   primaryColor: '#2e7d32',
+  logoSizeMm: 12,
+  nameSizePt: 9,
+  roleSizePt: 6,
+  sublabelSizePt: 4.5,
   staff: []
 };
 
@@ -707,6 +747,10 @@ function persistAutosave() {
     motto: state.motto,
     logoSrc: state.logoSrc,
     primaryColor: state.primaryColor,
+    logoSizeMm: state.logoSizeMm,
+    nameSizePt: state.nameSizePt,
+    roleSizePt: state.roleSizePt,
+    sublabelSizePt: state.sublabelSizePt,
     staff: state.staff,
     nextId
   };
@@ -729,6 +773,7 @@ function loadAutosave() {
     state.motto = typeof saved.motto === 'string' ? saved.motto : state.motto;
     state.logoSrc = typeof saved.logoSrc === 'string' ? saved.logoSrc : null;
     state.primaryColor = typeof saved.primaryColor === 'string' ? saved.primaryColor : state.primaryColor;
+    state.logoSizeMm = typeof saved.logoSizeMm === 'number' ? saved.logoSizeMm : state.logoSizeMm;
     state.staff = Array.isArray(saved.staff) ? saved.staff : [];
     nextId = Number.isInteger(saved.nextId) && saved.nextId > 0
       ? saved.nextId
@@ -737,6 +782,13 @@ function loadAutosave() {
     document.getElementById('nurseryName').value = state.nurseryName;
     document.getElementById('nurseryMotto').value = state.motto;
     applyColor(state.primaryColor, true, true);
+    applyLogoSize(state.logoSizeMm, true);
+
+    // restore text sizes
+    state.nameSizePt = typeof saved.nameSizePt === 'number' ? saved.nameSizePt : state.nameSizePt;
+    state.roleSizePt = typeof saved.roleSizePt === 'number' ? saved.roleSizePt : state.roleSizePt;
+    state.sublabelSizePt = typeof saved.sublabelSizePt === 'number' ? saved.sublabelSizePt : state.sublabelSizePt;
+    applyTextSizes(true);
 
     if (state.logoSrc) {
       const prev = document.getElementById('logoPreviewSidebar');
@@ -744,6 +796,20 @@ function loadAutosave() {
       prev.style.display = 'block';
       document.getElementById('logoIconWrap').style.display = 'none';
     }
+
+    // ensure controls reflect loaded size
+    const range = document.getElementById('logoSizeRange');
+    const num = document.getElementById('logoSizeNumber');
+    if (range) range.value = state.logoSizeMm;
+    if (num) num.value = state.logoSizeMm;
+
+    // ensure text size controls reflect loaded values
+    if (document.getElementById('nameSizeRange')) document.getElementById('nameSizeRange').value = state.nameSizePt;
+    if (document.getElementById('nameSizeNumber')) document.getElementById('nameSizeNumber').value = state.nameSizePt;
+    if (document.getElementById('roleSizeRange')) document.getElementById('roleSizeRange').value = state.roleSizePt;
+    if (document.getElementById('roleSizeNumber')) document.getElementById('roleSizeNumber').value = state.roleSizePt;
+    if (document.getElementById('sublabelSizeRange')) document.getElementById('sublabelSizeRange').value = state.sublabelSizePt;
+    if (document.getElementById('sublabelSizeNumber')) document.getElementById('sublabelSizeNumber').value = state.sublabelSizePt;
 
     renderAll();
     setSaveStatus('Loaded saved draft', false);
@@ -855,6 +921,8 @@ function loadLogo(event) {
     prev.src = state.logoSrc;
     prev.style.display = 'block';
     document.getElementById('logoIconWrap').style.display = 'none';
+    // ensure preview reflects current size
+    applyLogoSize(state.logoSizeMm, true);
     renderBadges();
     queueAutosave();
   };
@@ -1141,16 +1209,11 @@ function renderBadges() {
     return;
   }
 
-  const logoHTML = state.logoSrc
-    ? `<img src="${state.logoSrc}" alt="logo"/>`
-    : `<span class="logo-emoji">🌿</span>`;
-
   grid.innerHTML = state.staff.map(s => `
     <div class="badge-wrap">
       <button class="badge-edit-btn" onclick="editStaff(${s.id})">✏️ Edit</button>
       <div class="badge">
         <div class="badge-header">
-          <div class="badge-logo">${logoHTML}</div>
           <div class="badge-header-text">
             <div class="badge-nursery-name">${esc(name)}</div>
             <div class="badge-motto">${esc(motto)}</div>
@@ -1172,6 +1235,10 @@ function renderBadges() {
       </div>
     </div>`
   ).join('');
+
+  grid.querySelectorAll('.badge').forEach(badge => {
+    badge.style.backgroundImage = state.logoSrc ? `url("${state.logoSrc}")` : 'none';
+  });
 }
 
 function esc(str) {
@@ -1182,12 +1249,53 @@ function esc(str) {
     .replace(/"/g,'&quot;');
 }
 
+/* Logo size helpers */
+function mmToPx(mm) { return Math.round(Number(mm) * 3.7795275591); }
+
+function applyLogoSize(mm, skipSave) {
+  state.logoSizeMm = Number(mm) || 12;
+  document.documentElement.style.setProperty('--logo-size', state.logoSizeMm + 'mm');
+  // update sidebar preview size in px so it looks similar on screen
+  const prev = document.getElementById('logoPreviewSidebar');
+  if (prev) {
+    const px = mmToPx(state.logoSizeMm);
+    prev.style.width = px + 'px';
+    prev.style.height = px + 'px';
+  }
+  if (!skipSave) queueAutosave();
+}
+
+function onLogoSizeChange(val) { const mm = Number(val); document.getElementById('logoSizeNumber').value = mm; applyLogoSize(mm); }
+function onLogoSizeNumberChange(val) { let mm = Number(val) || 12; if (mm < 6) mm = 6; if (mm > 24) mm = 24; document.getElementById('logoSizeRange').value = mm; applyLogoSize(mm); }
+function resetLogoSize() { document.getElementById('logoSizeRange').value = 12; document.getElementById('logoSizeNumber').value = 12; applyLogoSize(12); }
+
+/* Logo text size helpers */
+function applyTextSizes(skipSave) {
+  document.documentElement.style.setProperty('--name-size', (state.nameSizePt || 9) + 'pt');
+  document.documentElement.style.setProperty('--role-size', (state.roleSizePt || 6) + 'pt');
+  document.documentElement.style.setProperty('--sublabel-size', (state.sublabelSizePt || 4.5) + 'pt');
+  if (!skipSave) queueAutosave();
+}
+
+function onNameSizeChange(val) { const n = Number(val) || 9; document.getElementById('nameSizeNumber').value = n; state.nameSizePt = n; applyTextSizes(); }
+function onNameSizeNumberChange(val) { let n = Number(val) || 9; if (n < 6) n = 6; if (n > 14) n = 14; document.getElementById('nameSizeRange').value = n; state.nameSizePt = n; applyTextSizes(); }
+
+function onRoleSizeChange(val) { const n = Number(val) || 6; document.getElementById('roleSizeNumber').value = n; state.roleSizePt = n; applyTextSizes(); }
+function onRoleSizeNumberChange(val) { let n = Number(val) || 6; if (n < 5) n = 5; if (n > 12) n = 12; document.getElementById('roleSizeRange').value = n; state.roleSizePt = n; applyTextSizes(); }
+
+function onSublabelSizeChange(val) { const n = Number(val) || 4.5; document.getElementById('sublabelSizeNumber').value = n; state.sublabelSizePt = n; applyTextSizes(); }
+function onSublabelSizeNumberChange(val) { let n = Number(val) || 4.5; if (n < 3) n = 3; if (n > 8) n = 8; document.getElementById('sublabelSizeRange').value = n; state.sublabelSizePt = n; applyTextSizes(); }
+
+function resetTextSizes() { state.nameSizePt = 9; state.roleSizePt = 6; state.sublabelSizePt = 4.5; if (document.getElementById('nameSizeRange')) document.getElementById('nameSizeRange').value = 9; if (document.getElementById('nameSizeNumber')) document.getElementById('nameSizeNumber').value = 9; if (document.getElementById('roleSizeRange')) document.getElementById('roleSizeRange').value = 6; if (document.getElementById('roleSizeNumber')) document.getElementById('roleSizeNumber').value = 6; if (document.getElementById('sublabelSizeRange')) document.getElementById('sublabelSizeRange').value = 4.5; if (document.getElementById('sublabelSizeNumber')) document.getElementById('sublabelSizeNumber').value = 4.5; applyTextSizes(); }
+
 /* ════════════════════════════════════
    INIT
 ════════════════════════════════════ */
 buildSwatches();
 if (!loadAutosave()) {
   applyColor(state.primaryColor, true, true);
+  applyLogoSize(state.logoSizeMm, true);
+  applyTextSizes(true);
   renderBadges(); // show empty state initially
 }
 </script>
