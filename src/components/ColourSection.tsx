@@ -1,6 +1,7 @@
 import { Check, Info, Palette } from 'lucide-react';
 import { isLightColour, textOn } from '../lib/color';
 import { THEMES } from '../lib/constants';
+import { SidebarSection } from './SidebarSection';
 
 interface Props {
   color: string;
@@ -9,10 +10,7 @@ interface Props {
 
 export function ColourSection({ color, onChange }: Props) {
   return (
-    <section className="sidebar-section">
-      <h2 className="section-title">
-        <Palette size={15} aria-hidden="true" /> Badge colour
-      </h2>
+    <SidebarSection id="colour" title="Badge colour" icon={Palette}>
 
       <div className="theme-swatches">
         {THEMES.map((t) => (
@@ -43,6 +41,6 @@ export function ColourSection({ color, onChange }: Props) {
           Light colour: badge header text switches to dark so it stays readable.
         </p>
       )}
-    </section>
+    </SidebarSection>
   );
 }

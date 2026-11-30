@@ -1,5 +1,6 @@
 import { Camera, Check, Pencil, RotateCcw, Trash2, UserPlus, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { STAFF_ID_MAX } from '../lib/constants';
 import { readAsDataUrl, takeFile } from '../lib/files';
 import { prepareCropSource } from '../lib/image';
 import type { StaffDraft, StaffMember } from '../types';
@@ -13,12 +14,18 @@ interface Props {
   onError: (message: string) => void;
 }
 
-const EMPTY: StaffDraft = { name: '', role: '', photoSrc: null };
+const EMPTY: StaffDraft = { name: '', role: '', photoSrc: null, staffId: '', firstAider: false };
 
 export function StaffForm({ editing, onSave, onCancel, onError }: Props) {
   // In edit mode "Reset" goes back to the member's saved values; in add mode it clears the form.
   const initial: StaffDraft = editing
-    ? { name: editing.name, role: editing.role, photoSrc: editing.photoSrc }
+    ? {
+        name: editing.name,
+        role: editing.role,
+        photoSrc: editing.photoSrc,
+        staffId: editing.staffId,
+        firstAider: editing.firstAider,
+      }
     : EMPTY;
 
   const [draft, setDraft] = useState<StaffDraft>(initial);
@@ -31,8 +38,7 @@ export function StaffForm({ editing, onSave, onCancel, onError }: Props) {
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, []);
 
-  const isDirty =
-    draft.name !== initial.name || draft.role !== initial.role || draft.photoSrc !== initial.photoSrc;
+  const isDirty = (Object.keys(initial) as (keyof StaffDraft)[]).some((k) => draft[k] !== initial[k]);
 
   const onPhotoPicked = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = takeFile(e);
@@ -52,7 +58,7 @@ export function StaffForm({ editing, onSave, onCancel, onError }: Props) {
       nameRef.current?.focus();
       return;
     }
-    onSave({ name, role: draft.role.trim(), photoSrc: draft.photoSrc });
+    onSave({ ...draft, name, role: draft.role.trim(), staffId: draft.staffId.trim() });
   };
 
   const reset = () => {
@@ -129,6 +135,24 @@ export function StaffForm({ editing, onSave, onCancel, onError }: Props) {
           value={draft.role}
           onChange={(e) => setDraft((d) => ({ ...d, role: e.target.value }))}
         />
+        <div className="form-extras">
+          <input
+            type="text"
+            placeholder="Staff ID (optional)"
+            aria-label="Staff ID"
+            maxLength={STAFF_ID_MAX}
+            value={draft.staffId}
+            onChange={(e) => setDraft((d) => ({ ...d, staffId: e.target.value }))}
+          />
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={draft.firstAider}
+              onChange={(e) => setDraft((d) => ({ ...d, firstAider: e.target.checked }))}
+            />
+            First aider
+          </label>
+        </div>
 
         <div className="form-row">
           <button type="reset" className="btn btn-secondary" disabled={!isDirty} title="Reset form">

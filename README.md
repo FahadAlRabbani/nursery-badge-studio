@@ -25,9 +25,27 @@ pnpm test      # run the tests once (pnpm test:watch to re-run on save)
 
 ## Printing
 
-The preview shows real A4 sheets: 10 ISO card-size badges (85.6 × 54 mm) per page, edge to edge,
-with cut marks in the margins. In the print dialog choose **Margins: None** (or "Save as PDF") and
-100 % scale so the marks line up.
+The preview shows real A4 sheets of ISO card-size badges (85.6 × 54 mm), edge to edge, with cut
+marks in the margins. In the print dialog choose **Margins: None** (or "Save as PDF") and 100 %
+scale so the marks line up.
+
+| Layout | Per A4 sheet |
+|---|---|
+| Landscape, photo left | 10 (2 × 5) |
+| Landscape, photo right | 10 (2 × 5) |
+| Portrait | 9 (3 × 3) |
+
+Each staff member can also have an optional **staff ID** and a **first aider** mark on their badge.
+
+## CSV import
+
+Required column: `name`. Optional: `role`, `photo_url`, `staff_id`, `first_aider` (yes/no, true/false, 1/0).
+Common alternative headers are accepted too, e.g. "Full Name", "Job Title", "Employee ID".
+
+## Node version
+
+`package.json` pins Node `24.x` (current LTS). DigitalOcean builds with it, and nvm picks it up locally.
+The tests need Node ≥ 22.15 (jsdom), so don't pin lower.
 
 Uploaded images are shrunk before saving (photos to 500 × 600 JPEG, logos to at most 512 px PNG),
 so drafts stay small.

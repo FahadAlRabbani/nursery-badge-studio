@@ -18,10 +18,19 @@ describe('parseStaffCsv', () => {
     expect(result).toEqual({
       ok: true,
       staff: [
-        { name: 'Amina Khan', role: 'Room Leader', photoSrc: 'https://example.com/a.jpg' },
-        { name: 'Ben Ross', role: 'Staff Member', photoSrc: null },
+        { name: 'Amina Khan', role: 'Room Leader', photoSrc: 'https://example.com/a.jpg', staffId: '', firstAider: false },
+        { name: 'Ben Ross', role: 'Staff Member', photoSrc: null, staffId: '', firstAider: false },
       ],
     });
+  });
+
+  it('reads optional staff ID and first aider columns', () => {
+    const result = parseStaffCsv('name,Staff ID,First Aider\nAmina,0042,Yes\nBen,0043,no\nCara,,1');
+    expect(result.ok && result.staff.map(({ name, staffId, firstAider }) => ({ name, staffId, firstAider }))).toEqual([
+      { name: 'Amina', staffId: '0042', firstAider: true },
+      { name: 'Ben', staffId: '0043', firstAider: false },
+      { name: 'Cara', staffId: '', firstAider: true },
+    ]);
   });
 
   it('skips rows without a name and blank lines', () => {

@@ -3,13 +3,20 @@ export interface StaffMember {
   name: string;
   role: string;
   photoSrc: string | null;
+  /** Optional, printed on the badge when set. */
+  staffId: string;
+  /** Adds a "First Aider" marker to the badge. */
+  firstAider: boolean;
 }
+
+export type BadgeLayout = 'landscape-left' | 'landscape-right' | 'portrait';
 
 export interface BadgeSettings {
   nurseryName: string;
   motto: string;
   logoSrc: string | null;
   primaryColor: string;
+  layout: BadgeLayout;
   logoSizeMm: number;
   nameSizePt: number;
   roleSizePt: number;

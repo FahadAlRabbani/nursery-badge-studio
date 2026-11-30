@@ -1,5 +1,5 @@
 import { get, set } from 'idb-keyval';
-import { DEFAULT_DATA, SIZE_LIMITS } from './constants';
+import { DEFAULT_DATA, isLayout, SIZE_LIMITS, STAFF_ID_MAX } from './constants';
 import { normalizePhoto } from './csv';
 import type { AppData, StaffMember } from '../types';
 
@@ -26,6 +26,9 @@ function toStaff(raw: unknown): StaffMember | null {
     name: s.name,
     role: str(s.role, ''),
     photoSrc: typeof s.photoSrc === 'string' ? normalizePhoto(s.photoSrc) : null,
+    // Added in v2.2; older drafts simply don't have them.
+    staffId: str(s.staffId, '').slice(0, STAFF_ID_MAX),
+    firstAider: s.firstAider === true,
   };
 }
 
@@ -44,6 +47,7 @@ export function sanitize(raw: unknown): AppData {
     motto: str(saved.motto, DEFAULT_DATA.motto),
     logoSrc: typeof saved.logoSrc === 'string' ? normalizePhoto(saved.logoSrc) : null,
     primaryColor: isHexColor(saved.primaryColor) ? saved.primaryColor : DEFAULT_DATA.primaryColor,
+    layout: isLayout(saved.layout) ? saved.layout : DEFAULT_DATA.layout,
     logoSizeMm: num(saved.logoSizeMm, 'logoSizeMm'),
     nameSizePt: num(saved.nameSizePt, 'nameSizePt'),
     roleSizePt: num(saved.roleSizePt, 'roleSizePt'),

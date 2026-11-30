@@ -23,7 +23,13 @@ describe('loadDraft', () => {
   });
 
   it('round-trips a saved draft', async () => {
-    const data = { ...DEFAULT_DATA, nurseryName: 'Lote Tree', staff: [{ id: 3, name: 'A', role: 'B', photoSrc: null }], nextId: 4 };
+    const data = {
+      ...DEFAULT_DATA,
+      nurseryName: 'Lote Tree',
+      layout: 'portrait' as const,
+      staff: [{ id: 3, name: 'A', role: 'B', photoSrc: null, staffId: '0042', firstAider: true }],
+      nextId: 4,
+    };
     expect(await saveDraft(data)).toBe(true);
     expect(await loadDraft()).toEqual({ data, status: 'loaded' });
   });
@@ -44,8 +50,9 @@ describe('loadDraft', () => {
       ...DEFAULT_DATA,
       primaryColor: 'red; background:url(x)',
       logoSizeMm: 999,
+      layout: 'diagonal',
       staff: [
-        { id: 1, name: 'Ok', role: 'R', photoSrc: 'javascript:alert(1)' },
+        { id: 1, name: 'Ok', role: 'R', photoSrc: 'javascript:alert(1)', firstAider: 'yes', staffId: 12345678901234567890 },
         { id: 'x', name: 'Bad id' },
       ],
       nextId: 1,
@@ -55,7 +62,8 @@ describe('loadDraft', () => {
 
     expect(data.primaryColor).toBe(DEFAULT_DATA.primaryColor);
     expect(data.logoSizeMm).toBe(DEFAULT_DATA.logoSizeMm);
-    expect(data.staff).toEqual([{ id: 1, name: 'Ok', role: 'R', photoSrc: null }]);
+    expect(data.layout).toBe(DEFAULT_DATA.layout);
+    expect(data.staff).toEqual([{ id: 1, name: 'Ok', role: 'R', photoSrc: null, staffId: '', firstAider: false }]);
     expect(data.nextId).toBe(2); // never reuses an existing id
   });
 

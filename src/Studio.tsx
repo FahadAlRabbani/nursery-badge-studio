@@ -1,8 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { BadgePreview } from './components/BadgePreview';
-import { BrandingSection } from './components/BrandingSection';
+import { BrandingSection, TextSizeSection } from './components/BrandingSection';
 import { ColourSection } from './components/ColourSection';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
+import { LayoutSection } from './components/LayoutSection';
 import { ProjectSection } from './components/ProjectSection';
 import { StaffSection } from './components/StaffSection';
 import { ToastRegion, useToasts } from './components/Toasts';
@@ -158,8 +159,11 @@ export function Studio({ initial }: { initial: LoadResult }) {
       <TopBar save={save} onExportPdf={exportPdf} />
       <div className="app-body">
         <aside className="sidebar">
+          <div className="sidebar-scroll">
           <BrandingSection settings={data} onChange={updateSettings} onError={notifyError} />
+          <LayoutSection layout={data.layout} onChange={(layout) => updateSettings({ layout })} />
           <ColourSection color={data.primaryColor} onChange={(primaryColor) => updateSettings({ primaryColor })} />
+          <TextSizeSection settings={data} onChange={updateSettings} />
           <StaffSection
             staff={data.staff}
             formOpen={formOpen}
@@ -172,6 +176,7 @@ export function Studio({ initial }: { initial: LoadResult }) {
             onImport={importStaff}
             onNotify={notify}
           />
+          </div>
           <ProjectSection
             onBackup={() => downloadProject(data)}
             onRestore={restoreBackup}

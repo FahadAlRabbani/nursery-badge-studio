@@ -25,7 +25,8 @@ const savedDraft = () => db.get(DRAFT_KEY) as { nurseryName: string; staff: { na
 const staffNames = () => screen.queryAllByRole('listitem').map((li) => within(li).getByRole('strong').textContent);
 
 async function addStaff(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(screen.getByRole('button', { name: /add staff member/i }));
+  // The first time it's the larger "Add your first staff member" button.
+  await user.click(screen.getByRole('button', { name: /add (your first )?staff member/i }));
   await user.type(screen.getByLabelText('Full name'), name);
   await user.click(screen.getByRole('button', { name: /add to badges/i }));
 }
@@ -38,6 +39,40 @@ async function renderApp() {
 }
 
 describe('App', () => {
+  it('shows a first-staff prompt when the list is empty', async () => {
+    const { user } = await renderApp();
+    await user.click(screen.getByRole('button', { name: /add your first staff member/i }));
+    await user.type(screen.getByLabelText('Full name'), 'Amina');
+    await user.click(screen.getByRole('button', { name: /add to badges/i }));
+
+    expect(screen.queryByRole('button', { name: /add your first staff member/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /^add staff member$/i })).toBeTruthy();
+  });
+
+  it('switching layout re-flows the A4 sheets', async () => {
+    const { user } = await renderApp();
+    for (const name of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']) await addStaff(user, name);
+    expect(screen.getByText('10 badges · 1 A4 sheet · cut along the marks')).toBeTruthy();
+
+    await user.click(screen.getByRole('radio', { name: /portrait/i }));
+    expect(screen.getByText('10 badges · 2 A4 sheets · cut along the marks')).toBeTruthy();
+    expect(document.querySelectorAll('.badge--portrait')).toHaveLength(10);
+    await waitFor(() => expect(db.get(DRAFT_KEY)).toMatchObject({ layout: 'portrait' }));
+  });
+
+  it('collapses a sidebar section and remembers it', async () => {
+    const { user } = await renderApp();
+    const toggle = screen.getByRole('button', { name: /nursery branding/i });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    await user.click(toggle);
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // Content stays mounted (so half-typed values survive) but sits inside the hidden body.
+    expect(screen.getByLabelText('Nursery Name').closest('[hidden]')).not.toBeNull();
+    expect(localStorage.getItem('nbs.section.branding')).toBe('0');
+  });
+
   it('adds staff and autosaves', async () => {
     const { user, nurseryName } = await renderApp();
     await user.clear(nurseryName);
@@ -89,7 +124,7 @@ describe('App', () => {
 
   it('restores from a backup file and rejects other files', async () => {
     const { user, nurseryName } = await renderApp();
-    const input = screen.getByText(/open backup/i).querySelector('input')!;
+    const input = screen.getByTitle('Restore from a backup file').querySelector('input')!;
 
     await user.upload(input, new File(['{"hello":1}'], 'other.json', { type: 'application/json' }));
     expect(await screen.findByText('That file is not a badge backup')).toBeTruthy();

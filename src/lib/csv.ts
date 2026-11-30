@@ -1,4 +1,4 @@
-import { DEFAULT_ROLE } from './constants';
+import { DEFAULT_ROLE, STAFF_ID_MAX } from './constants';
 import type { StaffDraft } from '../types';
 
 export function parseCsvRows(text: string): string[][] {
@@ -47,6 +47,8 @@ export function normalizePhoto(value: string): string | null {
   return /^https?:\/\//i.test(v) || /^data:image\//i.test(v) ? v : null;
 }
 
+const isYes = (v: string) => /^(y|yes|true|1|x|✓)$/i.test(v);
+
 export type CsvResult = { ok: true; staff: StaffDraft[] } | { ok: false; error: string };
 
 export function parseStaffCsv(text: string): CsvResult {
@@ -57,14 +59,20 @@ export function parseStaffCsv(text: string): CsvResult {
   const nameIdx = findHeader(headers, ['name', 'full_name', 'staff_name', 'employee_name']);
   const roleIdx = findHeader(headers, ['role', 'job_title', 'title', 'position']);
   const photoIdx = findHeader(headers, ['photo_url', 'photo', 'image_url', 'image', 'photo_link']);
+  const idIdx = findHeader(headers, ['staff_id', 'employee_id', 'id', 'staff_number', 'employee_number']);
+  const firstAidIdx = findHeader(headers, ['first_aider', 'first_aid', 'firstaider']);
   if (nameIdx === -1) return { ok: false, error: 'CSV needs a name column' };
+
+  const cell = (row: string[], idx: number) => (idx >= 0 ? (row[idx] ?? '').trim() : '');
 
   const staff = rows
     .slice(1)
     .map((row): StaffDraft => ({
-      name: (row[nameIdx] ?? '').trim(),
-      role: (roleIdx >= 0 ? (row[roleIdx] ?? '').trim() : '') || DEFAULT_ROLE,
-      photoSrc: photoIdx >= 0 ? normalizePhoto(row[photoIdx] ?? '') : null,
+      name: cell(row, nameIdx),
+      role: cell(row, roleIdx) || DEFAULT_ROLE,
+      photoSrc: normalizePhoto(cell(row, photoIdx)),
+      staffId: cell(row, idIdx).slice(0, STAFF_ID_MAX),
+      firstAider: isYes(cell(row, firstAidIdx)),
     }))
     .filter((s) => s.name);
 

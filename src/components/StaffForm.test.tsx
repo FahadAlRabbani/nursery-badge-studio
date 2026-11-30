@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { StaffForm } from './StaffForm';
 
 const PHOTO = 'data:image/png;base64,AAAA';
-const member = { id: 7, name: 'Amina Khan', role: 'Room Leader', photoSrc: PHOTO };
+const member = { id: 7, name: 'Amina Khan', role: 'Room Leader', photoSrc: PHOTO, staffId: 'S-07', firstAider: true };
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn(); // not implemented in jsdom
@@ -41,7 +41,31 @@ describe('StaffForm', () => {
     expect(screen.queryByAltText('Selected photo')).toBeNull();
     expect(screen.queryByRole('button', { name: /remove photo/i })).toBeNull();
     await user.click(screen.getByRole('button', { name: /save changes/i }));
-    expect(onSave).toHaveBeenCalledWith({ name: 'Amina Khan', role: 'Room Leader', photoSrc: null });
+    expect(onSave).toHaveBeenCalledWith({
+      name: 'Amina Khan',
+      role: 'Room Leader',
+      photoSrc: null,
+      staffId: 'S-07',
+      firstAider: true,
+    });
+  });
+
+  it('saves the optional staff ID and first aider fields', async () => {
+    const { user, onSave } = setup();
+    await user.type(screen.getByLabelText('Full name'), 'Ben');
+    await user.type(screen.getByLabelText('Staff ID'), '  0042 ');
+    await user.click(screen.getByLabelText('First aider'));
+    await user.click(screen.getByRole('button', { name: /add to badges/i }));
+    expect(onSave).toHaveBeenCalledWith({ name: 'Ben', role: '', photoSrc: null, staffId: '0042', firstAider: true });
+  });
+
+  it('Reset also restores the staff ID and first aider fields', async () => {
+    const { user } = setup(member);
+    await user.clear(screen.getByLabelText('Staff ID'));
+    await user.click(screen.getByLabelText('First aider'));
+    await user.click(resetButton());
+    expect(screen.getByLabelText<HTMLInputElement>('Staff ID').value).toBe('S-07');
+    expect(screen.getByLabelText<HTMLInputElement>('First aider').checked).toBe(true);
   });
 
   it('Reset restores the saved values (including the photo) when editing', async () => {
