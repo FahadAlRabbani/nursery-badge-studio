@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NurseryBadge Studio</title>
+<style>
+/* ─── Reset & variables ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #2e7d32;
+  --primary-dark: #1b5e20;
+  --primary-light: #e8f5e9;
+  --primary-mid: #388e3c;
+  --accent: #a5d6a7;
+  --sidebar-w: 300px;
+  --logo-size: 12mm; /* default logo size */
+  --name-size: 9pt;    /* badge name */
+  --role-size: 6pt;    /* job title */
+  --sublabel-size: 4.5pt; /* small sublabel */
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+  background: #f5f6fa;
+  color: #222;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Top bar ─── */
+.top-bar {
+  background: var(--primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  min-height: 52px;
+  height: auto;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.top-bar .brand { display: flex; align-items: center; gap: 10px; }
+.top-bar .brand svg { width: 26px; height: 26px; fill: white; opacity: 0.9; }
+.top-bar .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+.top-bar .brand span { font-size: 11px; opacity: 0.75; margin-left: 2px; }
+
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.save-status {
+  font-size: 11px;
+  opacity: 0.9;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.18);
+}
+.save-status.error {
+  background: rgba(183,28,28,0.9);
+}
+
+.btn-print, .btn-export {
+  background: white;
+  color: var(--primary);
+  border: none;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.15s;
+}
+.btn-print:hover, .btn-export:hover { opacity: 0.88; }
+
+/* ─── Main layout ─── */
+.app-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  height: calc(100vh - 52px);
+}
+
+/* ─── Sidebar ─── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: white;
+  border-right: 1px solid #e0e0e0;
+  overflow-y: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-section {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 16px 16px 14px;
+}
+
+.section-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #999;
+  margin-bottom: 12px;
+}
+
+/* ─── Form controls ─── */
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+
+.field label { font-size: 11.5px; color: #555; font-weight: 600; }
+
+.field input[type="text"],
+.field input[type="color"] {
+  border: 1.5px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  color: #222;
+  outline: none;
+  transition: border-color 0.15s;
+  font-family: inherit;
+}
+.field input[type="text"]:focus { border-color: var(--primary); }
+
+/* ─── Logo upload ─── */
+.logo-drop {
+  border: 1.5px dashed #ccc;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.2s;
+  background: #fafafa;
+}
+.logo-drop:hover { border-color: var(--primary); background: var(--primary-light); }
+.logo-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.logo-drop img { width: 36px; height: 36px; object-fit: contain; border-radius: 4px; display: none; }
+.logo-drop-icon { width: 36px; height: 36px; background: var(--primary-light); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.logo-drop-text { font-size: 11.5px; color: #666; line-height: 1.5; }
+.logo-drop-text strong { color: var(--primary); font-size: 12px; display: block; }
+
+/* ─── Colour themes ─── */
+.theme-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.swatch {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2.5px solid transparent;
+  transition: transform 0.15s, border-color 0.15s;
+  position: relative;
+}
+.swatch:hover { transform: scale(1.15); }
+.swatch.active { border-color: #222; }
+.swatch.active::after {
+  content: '✓';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.custom-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #555;
+}
+.custom-color-row input[type="color"] {
+  width: 32px; height: 32px;
+  padding: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1.5px solid #ddd;
+}
+
+/* ─── Staff list ─── */
+.staff-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+
+.staff-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 7px;
+  padding: 7px 8px;
+}
+
+.staff-thumb {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--primary-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.staff-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.staff-item-info { flex: 1; min-width: 0; }
+.staff-item-info strong { font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.staff-item-info span { font-size: 10.5px; color: #888; }
+
+.btn-remove {
+  background: none; border: none; cursor: pointer;
+  color: #ccc; font-size: 16px; line-height: 1;
+  padding: 2px 4px;
+  transition: color 0.15s;
+}
+.btn-remove:hover { color: #e53935; }
+
+/* ─── Add staff form ─── */
+.add-staff-form {
+  background: var(--primary-light);
+  border: 1.5px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.add-staff-form input[type="text"] {
+  border: 1.5px solid #ccc;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  width: 100%;
+}
+.add-staff-form input[type="text"]:focus { border-color: var(--primary); }
+
+.photo-upload-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  position: relative;
+  font-size: 11.5px;
+  color: #555;
+}
+.photo-upload-mini input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.photo-preview-mini {
+  width: 36px; height: 36px; border-radius: 50%;
+  object-fit: cover; background: white;
+  border: 1.5px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; overflow: hidden; flex-shrink: 0;
+}
+.photo-preview-mini img { width: 100%; height: 100%; object-fit: cover; display: none; }
+
+.add-staff-form .form-row { display: flex; gap: 6px; }
+
+.btn-add {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  flex: 1;
+}
+.btn-add:hover { opacity: 0.88; }
+
+.btn-cancel {
+  background: #eee;
+  color: #666;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn-cancel:hover { background: #ddd; }
+
+.btn-new-staff {
+  width: 100%;
+  background: none;
+  border: 1.5px dashed #ccc;
+  border-radius: 7px;
+  padding: 8px;
+  font-size: 12px;
+  color: var(--primary);
+  cursor: pointer;
+  font-weight: 600;
+  transition: border-color 0.15s, background 0.15s;
+}
+.btn-new-staff:hover { border-color: var(--primary); background: var(--primary-light); }
+
+.btn-csv {
+  margin-top: 8px;
+  display: block;
+  position: relative;
+  text-align: center;
+}
+
+.btn-csv input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.csv-note {
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: #888;
+  line-height: 1.35;
+}
+
+/* ─── Preview area ─── */
+.preview-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.preview-label {
+  font-size: 12px;
+  color: #aaa;
+  letter-spacing: 0.5px;
+}
+
+.badge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10mm;
+  justify-content: flex-start;
+  max-width: 210mm; /* A4 width */
+}
+
+/* ─── BADGE ─── */
+.badge {
+  width: 85.6mm;
+  height: 53mm;
+  background: white;
+  border-radius: 4mm;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.14);
+  border: 0.4mm solid var(--accent);
+  flex-shrink: 0;
+  position: relative;
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: var(--logo-size);
+}
+
+.badge-header {
+  background: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  padding: 1.8mm 2.5mm;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.badge-header-text { flex: 1 1 auto; min-width: 0; color: white; overflow: hidden; }
+.badge-nursery-name { font-size: 6.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; line-height: 1.3; }
+.badge-motto { font-size: 4.8pt; opacity: 0.82; line-height: 1.5; }
+
+.badge-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 2.5mm 3mm;
+  gap: 2mm; /* tightened to make room for larger photo */
+  position: relative;
+  z-index: 1;
+}
+
+.badge-photo {
+ width: 30mm; height: 36mm; /* larger portrait photo */
+  flex-shrink: 0;
+  border-radius: 2mm;
+  border: 0.5mm solid var(--accent);
+  background: var(--primary-light);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.badge-photo img { width: 100%; height: 100%; object-fit: cover; }
+.badge-photo .no-photo { font-size: 26pt; opacity: 0.35; }
+
+.badge-info { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.5mm; transform: translateY(-5mm); }
+.badge-name { font-size: var(--name-size); font-weight: 700; color: var(--primary-dark); line-height: 1.2; }
+.badge-divider { width: 14mm; height: 0.3mm; background: var(--accent); }
+.badge-role { font-size: var(--role-size); color: var(--primary-mid); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.badge-sublabel { font-size: var(--sublabel-size); color: #000; letter-spacing: 0.5px; }
+
+
+
+/* ─── Badge wrap + edit overlay ─── */
+.badge-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.badge-wrap .badge-edit-btn {
+  position: absolute;
+  top: 6px; right: 6px;
+  background: rgba(0,0,0,0.52);
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+  display: flex; align-items: center; gap: 4px;
+  z-index: 5;
+  pointer-events: none;
+}
+.badge-wrap:hover .badge-edit-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+.badge-wrap .badge-edit-btn:hover { background: rgba(0,0,0,0.82); }
+
+/* Disable all edit controls while a form is open */
+body.editing .badge-edit-btn { display: none !important; }
+body.editing .btn-edit-staff { opacity: 0.3; pointer-events: none; cursor: default; }
+@media print { .badge-edit-btn { display: none !important; } }
+
+/* ─── Form mode indicator ─── */
+.form-mode-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 0.3px;
+  padding-bottom: 2px;
+  border-bottom: 1.5px solid var(--accent);
+  margin-bottom: 2px;
+}
+
+/* ─── Empty state ─── */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 10px; padding: 40px; color: #bbb; text-align: center;
+}
+.empty-state svg { width: 56px; height: 56px; opacity: 0.3; }
+.empty-state p { font-size: 13px; }
+.empty-state small { font-size: 11px; }
+
+/* ─── Responsive layout ─── */
+@media (max-width: 960px) {
+  .app-body {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #e0e0e0;
+  }
+
+  .preview-area {
+    padding: 16px 12px;
+    overflow-x: auto;
+  }
+
+  .badge-grid {
+    max-width: none;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .top-bar {
+    padding: 8px 10px;
+    align-items: flex-start;
+    gap: 8px;
+    flex-direction: column;
+  }
+
+  .top-bar .brand {
+    width: 100%;
+  }
+
+  .top-bar .brand h1 {
+    font-size: 15px;
+  }
+
+  .top-bar .brand span {
+    display: none;
+  }
+
+  .top-bar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .btn-print, .btn-export {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+
+  .save-status {
+    font-size: 10px;
+  }
+
+  .sidebar-section {
+    padding: 14px 12px 12px;
+  }
+
+  .preview-area {
+    padding: 12px 8px;
+  }
+
+  .badge-grid {
+    gap: 6mm;
+  }
+}
+
+/* ─── Print ─── */
+@media print {
+  .top-bar, .sidebar { display: none !important; }
+  .app-body { display: block; height: auto; overflow: visible; }
+  .preview-area { padding: 5mm; gap: 0; }
+  .preview-label { display: none; }
+  .badge-grid { gap: 8mm; }
+  .badge { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── Top bar ─── -->
+<div class="top-bar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2-8 2 5.71-4.8-1-9.5-4.5-5.5C6 3 4 7 4 7s2.14-.23 3-1c2-1 3 .5 2 2S7 10 6 9c1 3 7 2 7 2-3 1-5.5.5-7 0 0 0 2 8 10 6l-2 3H9l1.73 1A10 10 0 0 0 17 8z"/></svg>
+    <h1>NurseryBadge Studio</h1>
+    <span>— design staff badges for your nursery</span>
+  </div>
+  <div class="top-bar-actions">
+    <span class="save-status" id="saveStatus">Ready</span>
+    <button class="btn-export" onclick="exportPdf()">📄 Export PDF</button>
+    <button class="btn-print" onclick="window.print()">🖨️ Print Badges</button>
+  </div>
+</div>
+
+<!-- ─── App body ─── -->
+<div class="app-body">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <div class="sidebar">
+
+    <!-- Branding -->
+    <div class="sidebar-section">
+      <div class="section-title">🏫 Nursery Branding</div>
+
+      <div class="field">
+        <label>Nursery Name</label>
+        <input type="text" id="nurseryName" value="Your Nursery" oninput="updateBadges()" placeholder="e.g. Lote Tree Nursery" />
+      </div>
+
+      <div class="field">
+        <label>Motto / Tagline</label>
+        <input type="text" id="nurseryMotto" value="Where every child comes first" oninput="updateBadges()" placeholder="Your nursery motto…" />
+      </div>
+
+      <div class="field">
+        <label>Nursery Logo</label>
+        <label class="logo-drop">
+          <div class="logo-drop-icon" id="logoIconWrap">🌿</div>
+          <img id="logoPreviewSidebar" src="" alt="" />
+          <div class="logo-drop-text">
+            <strong>Upload Logo</strong>
+            PNG with transparent background works best
+          </div>
+          <input type="file" accept="image/*" onchange="loadLogo(event)" />
+        </label>
+      </div>
+
+      <div class="field">
+        <label>Logo size (mm)</label>
+        <input type="range" id="logoSizeRange" min="6" max="24" value="12" oninput="onLogoSizeChange(this.value)" onchange="onLogoSizeChange(this.value)" />
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+          <input type="number" id="logoSizeNumber" value="12" min="6" max="24" style="width:78px;padding:6px;border-radius:6px;border:1.5px solid #e0e0e0" oninput="onLogoSizeNumberChange(this.value)" />
+          <span style="font-size:13px;color:#666">mm</span>
+          <button class="btn-cancel" style="margin-left:auto;padding:6px 8px;font-size:12px" onclick="resetLogoSize()">Reset</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Text sizes (pt)</label>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="width:64px;font-weight:600">Name</label>
+            <input type="range" id="nameSizeRange" min="6" max="14" value="9" oninput="onNameSizeChange(this.value)" />
+            <input type="number" id="nameSizeNumber" min="6" max="14" value="9" style="width:64px;padding:6px;border-radius:6px;border:1.5px solid #e0e0e0" oninput="onNameSizeNumberChange(this.value)" />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="width:64px;font-weight:600">Role</label>
+            <input type="range" id="roleSizeRange" min="5" max="12" value="6" oninput="onRoleSizeChange(this.value)" />
+            <input type="number" id="roleSizeNumber" min="5" max="12" value="6" style="width:64px;padding:6px;border-radius:6px;border:1.5px solid #e0e0e0" oninput="onRoleSizeNumberChange(this.value)" />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="width:64px;font-weight:600">Sublabel</label>
+            <input type="range" id="sublabelSizeRange" min="3" max="8" step="0.5" value="4.5" oninput="onSublabelSizeChange(this.value)" />
+            <input type="number" id="sublabelSizeNumber" min="3" max="8" step="0.5" value="4.5" style="width:64px;padding:6px;border-radius:6px;border:1.5px solid #e0e0e0" oninput="onSublabelSizeNumberChange(this.value)" />
+          </div>
+          <div style="display:flex">
+            <button class="btn-cancel" style="margin-left:auto" onclick="resetTextSizes()">Reset text sizes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Design -->
+    <div class="sidebar-section">
+      <div class="section-title">🎨 Badge Colours</div>
+
+      <div class="theme-swatches" id="swatches"></div>
+
+      <div class="custom-color-row">
+        <input type="color" id="customColor" value="#2e7d32" oninput="applyColor(this.value, false)" onchange="applyColor(this.value, false)" />
+        <span>Custom colour</span>
+      </div>
+    </div>
+
+    <!-- Staff -->
+    <div class="sidebar-section" style="flex:1">
+      <div class="section-title">👤 Staff Members</div>
+
+      <div class="staff-list" id="staffList"></div>
+
+      <!-- Add/Edit staff form (hidden by default) -->
+      <div class="add-staff-form" id="addStaffForm" style="display:none">
+        <div class="form-mode-label" id="formModeLabel">＋ New Staff Member</div>
+        <label class="photo-upload-mini">
+          <div class="photo-preview-mini" id="newPhotoPreview">📷</div>
+          <img id="newPhotoImg" src="" style="display:none;width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
+          <span>Click to upload photo</span>
+          <input type="file" accept="image/*" onchange="previewNewPhoto(event)" />
+        </label>
+        <input type="text" id="newName" placeholder="Full name" />
+        <input type="text" id="newRole" placeholder="Job title (e.g. Nursery Nurse)" />
+        <div class="form-row">
+          <button class="btn-add" id="formSubmitBtn" onclick="saveStaff()">✔ Add to Badges</button>
+          <button class="btn-cancel" onclick="toggleForm(false)">✕</button>
+        </div>
+      </div>
+
+      <button class="btn-new-staff" id="newStaffBtn" onclick="toggleForm(true)">＋ Add Staff Member</button>
+      <label class="btn-new-staff btn-csv">
+        ⬆ Import Staff CSV
+        <input type="file" accept=".csv,text/csv" onchange="importStaffCsv(event)" />
+      </label>
+      <div class="csv-note">Use columns: <strong>name</strong>, <strong>role</strong>, <strong>photo_url</strong> (optional).</div>
+    </div>
+
+  </div><!-- end sidebar -->
+
+  <!-- ═══ PREVIEW ═══ -->
+  <div class="preview-area">
+    <div class="preview-label">Live Badge Preview — credit card size (85.6 × 53 mm)</div>
+    <div class="badge-grid" id="badgeGrid"></div>
+  </div>
+
+</div><!-- end app-body -->
+
+<script>
+/* ════════════════════════════════════
+   STATE
+════════════════════════════════════ */
+const state = {
+  nurseryName: 'Your Nursery',
+  motto: 'Where every child comes first',
+  logoSrc: null,
+  primaryColor: '#2e7d32',
+  logoSizeMm: 12,
+  nameSizePt: 9,
+  roleSizePt: 6,
+  sublabelSizePt: 4.5,
+  staff: []
+};
+
+let newPhotoSrc = null;
+let nextId = 1;
+let editingId = null; // null = add mode, number = edit mode
+let autosaveTimer = null;
+const AUTOSAVE_KEY = 'nursery-badge-studio.v1';
+
+function setSaveStatus(message, isError) {
+  const el = document.getElementById('saveStatus');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.toggle('error', !!isError);
+}
+
+function queueAutosave() {
+  setSaveStatus('Saving...', false);
+  if (autosaveTimer) clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(persistAutosave, 250);
+}
+
+function persistAutosave() {
+  const snapshot = {
+    nurseryName: state.nurseryName,
+    motto: state.motto,
+    logoSrc: state.logoSrc,
+    primaryColor: state.primaryColor,
+    logoSizeMm: state.logoSizeMm,
+    nameSizePt: state.nameSizePt,
+    roleSizePt: state.roleSizePt,
+    sublabelSizePt: state.sublabelSizePt,
+    staff: state.staff,
+    nextId
+  };
+  try {
+    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(snapshot));
+    setSaveStatus('Saved', false);
+  } catch (err) {
+    console.error('Autosave failed', err);
+    setSaveStatus('Autosave failed (storage full)', true);
+  }
+}
+
+function loadAutosave() {
+  const raw = localStorage.getItem(AUTOSAVE_KEY);
+  if (!raw) return false;
+
+  try {
+    const saved = JSON.parse(raw);
+    state.nurseryName = typeof saved.nurseryName === 'string' ? saved.nurseryName : state.nurseryName;
+    state.motto = typeof saved.motto === 'string' ? saved.motto : state.motto;
+    state.logoSrc = typeof saved.logoSrc === 'string' ? saved.logoSrc : null;
+    state.primaryColor = typeof saved.primaryColor === 'string' ? saved.primaryColor : state.primaryColor;
+    state.logoSizeMm = typeof saved.logoSizeMm === 'number' ? saved.logoSizeMm : state.logoSizeMm;
+    state.staff = Array.isArray(saved.staff) ? saved.staff : [];
+    nextId = Number.isInteger(saved.nextId) && saved.nextId > 0
+      ? saved.nextId
+      : (state.staff.length ? Math.max(...state.staff.map(s => s.id || 0)) + 1 : 1);
+
+    document.getElementById('nurseryName').value = state.nurseryName;
+    document.getElementById('nurseryMotto').value = state.motto;
+    applyColor(state.primaryColor, true, true);
+    applyLogoSize(state.logoSizeMm, true);
+
+    // restore text sizes
+    state.nameSizePt = typeof saved.nameSizePt === 'number' ? saved.nameSizePt : state.nameSizePt;
+    state.roleSizePt = typeof saved.roleSizePt === 'number' ? saved.roleSizePt : state.roleSizePt;
+    state.sublabelSizePt = typeof saved.sublabelSizePt === 'number' ? saved.sublabelSizePt : state.sublabelSizePt;
+    applyTextSizes(true);
+
+    if (state.logoSrc) {
+      const prev = document.getElementById('logoPreviewSidebar');
+      prev.src = state.logoSrc;
+      prev.style.display = 'block';
+      document.getElementById('logoIconWrap').style.display = 'none';
+    }
+
+    // ensure controls reflect loaded size
+    const range = document.getElementById('logoSizeRange');
+    const num = document.getElementById('logoSizeNumber');
+    if (range) range.value = state.logoSizeMm;
+    if (num) num.value = state.logoSizeMm;
+
+    // ensure text size controls reflect loaded values
+    if (document.getElementById('nameSizeRange')) document.getElementById('nameSizeRange').value = state.nameSizePt;
+    if (document.getElementById('nameSizeNumber')) document.getElementById('nameSizeNumber').value = state.nameSizePt;
+    if (document.getElementById('roleSizeRange')) document.getElementById('roleSizeRange').value = state.roleSizePt;
+    if (document.getElementById('roleSizeNumber')) document.getElementById('roleSizeNumber').value = state.roleSizePt;
+    if (document.getElementById('sublabelSizeRange')) document.getElementById('sublabelSizeRange').value = state.sublabelSizePt;
+    if (document.getElementById('sublabelSizeNumber')) document.getElementById('sublabelSizeNumber').value = state.sublabelSizePt;
+
+    renderAll();
+    setSaveStatus('Loaded saved draft', false);
+    return true;
+  } catch (err) {
+    console.error('Could not parse saved draft', err);
+    setSaveStatus('Saved draft is invalid', true);
+    return false;
+  }
+}
+
+function exportPdf() {
+  const originalTitle = document.title;
+  const name = (state.nurseryName || 'nursery').trim().toLowerCase().replace(/\s+/g, '-');
+  document.title = `${name}-badges`;
+  setTimeout(() => {
+    window.print();
+    document.title = originalTitle;
+  }, 0);
+}
+
+/* ════════════════════════════════════
+   COLOUR THEMES
+════════════════════════════════════ */
+const themes = [
+  { name: 'Forest Green',  hex: '#2e7d32' },
+  { name: 'Ocean Blue',    hex: '#1565c0' },
+  { name: 'Royal Purple',  hex: '#6a1b9a' },
+  { name: 'Warm Orange',   hex: '#e65100' },
+  { name: 'Berry Pink',    hex: '#880e4f' },
+  { name: 'Teal',          hex: '#00695c' },
+  { name: 'Slate Grey',    hex: '#37474f' },
+  { name: 'Ruby Red',      hex: '#b71c1c' },
+];
+
+function buildSwatches() {
+  const wrap = document.getElementById('swatches');
+  themes.forEach(t => {
+    const s = document.createElement('div');
+    s.className = 'swatch' + (t.hex === state.primaryColor ? ' active' : '');
+    s.style.background = t.hex;
+    s.title = t.name;
+    s.onclick = () => applyColor(t.hex, true);
+    wrap.appendChild(s);
+  });
+}
+
+function applyColor(hex, updateSwatch, skipSave) {
+  state.primaryColor = hex;
+
+  // Derive dark/mid/light variants
+  const dark  = shadeColor(hex, -20);
+  const mid   = shadeColor(hex, 10);
+  const light = hexToLight(hex);
+  const accent = hexToAccent(hex);
+
+  document.documentElement.style.setProperty('--primary',       hex);
+  document.documentElement.style.setProperty('--primary-dark',  dark);
+  document.documentElement.style.setProperty('--primary-mid',   mid);
+  document.documentElement.style.setProperty('--primary-light', light);
+  document.documentElement.style.setProperty('--accent',        accent);
+
+  document.getElementById('customColor').value = hex;
+
+  if (updateSwatch) {
+    document.querySelectorAll('.swatch').forEach((s,i) => {
+      s.classList.toggle('active', themes[i].hex === hex);
+    });
+  } else {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  }
+
+  if (!skipSave) queueAutosave();
+}
+
+function shadeColor(hex, pct) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.max(0, (n >> 16) + Math.round(255 * pct / 100)));
+  const g = Math.min(255, Math.max(0, ((n >> 8) & 0xff) + Math.round(255 * pct / 100)));
+  const b = Math.min(255, Math.max(0, (n & 0xff) + Math.round(255 * pct / 100)));
+  return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+
+function hexToLight(hex) {
+  const n = parseInt(hex.slice(1),16);
+  const r = (n>>16), g = ((n>>8)&0xff), b = (n&0xff);
+  // blend toward white at 90%
+  const blend = (c) => Math.round(c * 0.1 + 255 * 0.9);
+  return '#' + [blend(r),blend(g),blend(b)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+
+function hexToAccent(hex) {
+  const n = parseInt(hex.slice(1),16);
+  const r = (n>>16), g = ((n>>8)&0xff), b = (n&0xff);
+  const blend = (c) => Math.round(c * 0.4 + 255 * 0.6);
+  return '#' + [blend(r),blend(g),blend(b)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+
+/* ════════════════════════════════════
+   LOGO
+════════════════════════════════════ */
+function loadLogo(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    state.logoSrc = e.target.result;
+    const prev = document.getElementById('logoPreviewSidebar');
+    prev.src = state.logoSrc;
+    prev.style.display = 'block';
+    document.getElementById('logoIconWrap').style.display = 'none';
+    // ensure preview reflects current size
+    applyLogoSize(state.logoSizeMm, true);
+    renderBadges();
+    queueAutosave();
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ════════════════════════════════════
+   STAFF
+════════════════════════════════════ */
+function toggleForm(show) {
+  document.getElementById('addStaffForm').style.display = show ? 'flex' : 'none';
+  document.getElementById('newStaffBtn').style.display  = show ? 'none' : 'block';
+  document.body.classList.toggle('editing', !!show);
+  if (!show) {
+    editingId = null;
+    document.getElementById('newName').value = '';
+    document.getElementById('newRole').value = '';
+    newPhotoSrc = null;
+    document.getElementById('newPhotoPreview').style.display = 'flex';
+    document.getElementById('newPhotoPreview').textContent = '📷';
+    document.getElementById('newPhotoImg').style.display = 'none';
+    document.getElementById('formModeLabel').textContent = '＋ New Staff Member';
+    document.getElementById('formSubmitBtn').textContent = '✔ Add to Badges';
+  }
+}
+
+function editStaff(id) {
+  const s = state.staff.find(x => x.id === id);
+  if (!s) return;
+  editingId = id;
+  newPhotoSrc = s.photoSrc;
+
+  document.getElementById('newName').value = s.name;
+  document.getElementById('newRole').value = s.role;
+  document.getElementById('formModeLabel').textContent = '✏️ Editing: ' + s.name;
+  document.getElementById('formSubmitBtn').textContent = '✔ Save Changes';
+
+  // Show existing photo in preview
+  const imgEl = document.getElementById('newPhotoImg');
+  const ph    = document.getElementById('newPhotoPreview');
+  if (s.photoSrc) {
+    imgEl.src = s.photoSrc;
+    imgEl.style.display = 'block';
+    ph.style.display = 'none';
+  } else {
+    imgEl.style.display = 'none';
+    ph.style.display = 'flex';
+    ph.textContent = '📷';
+  }
+
+  document.getElementById('addStaffForm').style.display = 'flex';
+  document.getElementById('newStaffBtn').style.display  = 'none';
+  document.body.classList.add('editing');
+  document.getElementById('newName').focus();
+
+  // Scroll sidebar to form
+  document.getElementById('addStaffForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function saveStaff() {
+  const name = document.getElementById('newName').value.trim();
+  const role = document.getElementById('newRole').value.trim();
+  if (!name) { document.getElementById('newName').focus(); return; }
+
+  if (editingId !== null) {
+    // Update existing
+    const s = state.staff.find(x => x.id === editingId);
+    if (s) {
+      s.name = name;
+      s.role = role || 'Staff Member';
+      if (newPhotoSrc !== undefined) s.photoSrc = newPhotoSrc;
+    }
+  } else {
+    // Add new
+    state.staff.push({ id: nextId++, name, role: role || 'Staff Member', photoSrc: newPhotoSrc });
+  }
+
+  toggleForm(false);
+  renderAll();
+  queueAutosave();
+}
+
+function previewNewPhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    newPhotoSrc = e.target.result;
+    const imgEl = document.getElementById('newPhotoImg');
+    imgEl.src = newPhotoSrc;
+    imgEl.style.display = 'block';
+    document.getElementById('newPhotoPreview').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function addStaff() { saveStaff(); }  // legacy alias
+
+function removeStaff(id) {
+  state.staff = state.staff.filter(s => s.id !== id);
+  renderAll();
+  queueAutosave();
+}
+
+function importStaffCsv(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const csvText = String(e.target.result || '');
+    const rows = parseCsvRows(csvText).filter(r => r.some(cell => String(cell).trim() !== ''));
+
+    if (rows.length < 2) {
+      setSaveStatus('CSV is empty or missing rows', true);
+      event.target.value = '';
+      return;
+    }
+
+    const headers = rows[0].map(normalizeHeader);
+    const nameIndex = findHeaderIndex(headers, ['name', 'full_name', 'staff_name', 'employee_name']);
+    const roleIndex = findHeaderIndex(headers, ['role', 'job_title', 'title', 'position']);
+    const photoIndex = findHeaderIndex(headers, ['photo_url', 'photo', 'image_url', 'image', 'photo_link']);
+
+    if (nameIndex === -1) {
+      setSaveStatus('CSV needs a name column', true);
+      event.target.value = '';
+      return;
+    }
+
+    let added = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      const name = (row[nameIndex] || '').trim();
+      if (!name) continue;
+
+      const role = roleIndex >= 0 ? (row[roleIndex] || '').trim() : '';
+      const photoRaw = photoIndex >= 0 ? (row[photoIndex] || '').trim() : '';
+
+      state.staff.push({
+        id: nextId++,
+        name,
+        role: role || 'Staff Member',
+        photoSrc: normalizePhotoCell(photoRaw)
+      });
+      added++;
+    }
+
+    renderAll();
+    queueAutosave();
+    setSaveStatus(`Imported ${added} staff`, false);
+    event.target.value = '';
+  };
+
+  reader.onerror = () => {
+    setSaveStatus('Could not read CSV file', true);
+    event.target.value = '';
+  };
+
+  reader.readAsText(file);
+}
+
+function normalizeHeader(header) {
+  return String(header || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_');
+}
+
+function findHeaderIndex(headers, names) {
+  for (const n of names) {
+    const idx = headers.indexOf(n);
+    if (idx >= 0) return idx;
+  }
+  return -1;
+}
+
+function normalizePhotoCell(value) {
+  const v = String(value || '').trim();
+  if (!v) return null;
+  if (/^https?:\/\//i.test(v)) return v;
+  if (/^data:image\//i.test(v)) return v;
+  return null;
+}
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (ch === '"') {
+      if (inQuotes && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (ch === ',' && !inQuotes) {
+      row.push(cell);
+      cell = '';
+      continue;
+    }
+
+    if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      continue;
+    }
+
+    cell += ch;
+  }
+
+  row.push(cell);
+  rows.push(row);
+  return rows;
+}
+
+/* ════════════════════════════════════
+   UPDATE (name/motto changes)
+════════════════════════════════════ */
+function updateBadges() {
+  state.nurseryName = document.getElementById('nurseryName').value;
+  state.motto       = document.getElementById('nurseryMotto').value;
+  renderBadges();
+  queueAutosave();
+}
+
+/* ════════════════════════════════════
+   RENDER
+════════════════════════════════════ */
+function renderAll() {
+  renderStaffList();
+  renderBadges();
+}
+
+function renderStaffList() {
+  const list = document.getElementById('staffList');
+  list.innerHTML = '';
+  state.staff.forEach(s => {
+    const item = document.createElement('div');
+    item.className = 'staff-item';
+    item.innerHTML = `
+      <div class="staff-thumb">
+        ${s.photoSrc ? `<img src="${s.photoSrc}" alt="${s.name}"/>` : '👤'}
+      </div>
+      <div class="staff-item-info">
+        <strong>${esc(s.name)}</strong>
+        <span>${esc(s.role)}</span>
+      </div>
+      <button class="btn-remove btn-edit-staff" onclick="editStaff(${s.id})" title="Edit" style="color:#888;font-size:13px">✏️</button>
+      <button class="btn-remove" onclick="removeStaff(${s.id})" title="Remove">✕</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function renderBadges() {
+  const grid = document.getElementById('badgeGrid');
+  const name  = state.nurseryName || 'Your Nursery';
+  const motto = state.motto || '';
+
+  if (state.staff.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <circle cx="9" cy="10" r="2.5"/>
+          <path d="M3 18c0-3 2.7-5 6-5s6 2 6 5"/>
+          <path d="M16 8h3M16 11h3M16 14h2"/>
+        </svg>
+        <p>No staff members yet</p>
+        <small>Add a staff member in the sidebar to see their badge here.</small>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = state.staff.map(s => `
+    <div class="badge-wrap">
+      <button class="badge-edit-btn" onclick="editStaff(${s.id})">✏️ Edit</button>
+      <div class="badge">
+        <div class="badge-header">
+          <div class="badge-header-text">
+            <div class="badge-nursery-name">${esc(name)}</div>
+            <div class="badge-motto">${esc(motto)}</div>
+          </div>
+        </div>
+        <div class="badge-body">
+          <div class="badge-photo">
+            ${s.photoSrc
+              ? `<img src="${s.photoSrc}" alt="${esc(s.name)}"/>`
+              : `<span class="no-photo">👤</span>`}
+          </div>
+          <div class="badge-info">
+            <div class="badge-name">${esc(s.name)}</div>
+            <div class="badge-divider"></div>
+            <div class="badge-role">${esc(s.role)}</div>
+            <div class="badge-sublabel">STAFF MEMBER</div>
+          </div>
+        </div>
+      </div>
+    </div>`
+  ).join('');
+
+  grid.querySelectorAll('.badge').forEach(badge => {
+    badge.style.backgroundImage = state.logoSrc ? `url("${state.logoSrc}")` : 'none';
+  });
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+/* Logo size helpers */
+function mmToPx(mm) { return Math.round(Number(mm) * 3.7795275591); }
+
+function applyLogoSize(mm, skipSave) {
+  state.logoSizeMm = Number(mm) || 12;
+  document.documentElement.style.setProperty('--logo-size', state.logoSizeMm + 'mm');
+  // update sidebar preview size in px so it looks similar on screen
+  const prev = document.getElementById('logoPreviewSidebar');
+  if (prev) {
+    const px = mmToPx(state.logoSizeMm);
+    prev.style.width = px + 'px';
+    prev.style.height = px + 'px';
+  }
+  if (!skipSave) queueAutosave();
+}
+
+function onLogoSizeChange(val) { const mm = Number(val); document.getElementById('logoSizeNumber').value = mm; applyLogoSize(mm); }
+function onLogoSizeNumberChange(val) { let mm = Number(val) || 12; if (mm < 6) mm = 6; if (mm > 24) mm = 24; document.getElementById('logoSizeRange').value = mm; applyLogoSize(mm); }
+function resetLogoSize() { document.getElementById('logoSizeRange').value = 12; document.getElementById('logoSizeNumber').value = 12; applyLogoSize(12); }
+
+/* Logo text size helpers */
+function applyTextSizes(skipSave) {
+  document.documentElement.style.setProperty('--name-size', (state.nameSizePt || 9) + 'pt');
+  document.documentElement.style.setProperty('--role-size', (state.roleSizePt || 6) + 'pt');
+  document.documentElement.style.setProperty('--sublabel-size', (state.sublabelSizePt || 4.5) + 'pt');
+  if (!skipSave) queueAutosave();
+}
+
+function onNameSizeChange(val) { const n = Number(val) || 9; document.getElementById('nameSizeNumber').value = n; state.nameSizePt = n; applyTextSizes(); }
+function onNameSizeNumberChange(val) { let n = Number(val) || 9; if (n < 6) n = 6; if (n > 14) n = 14; document.getElementById('nameSizeRange').value = n; state.nameSizePt = n; applyTextSizes(); }
+
+function onRoleSizeChange(val) { const n = Number(val) || 6; document.getElementById('roleSizeNumber').value = n; state.roleSizePt = n; applyTextSizes(); }
+function onRoleSizeNumberChange(val) { let n = Number(val) || 6; if (n < 5) n = 5; if (n > 12) n = 12; document.getElementById('roleSizeRange').value = n; state.roleSizePt = n; applyTextSizes(); }
+
+function onSublabelSizeChange(val) { const n = Number(val) || 4.5; document.getElementById('sublabelSizeNumber').value = n; state.sublabelSizePt = n; applyTextSizes(); }
+function onSublabelSizeNumberChange(val) { let n = Number(val) || 4.5; if (n < 3) n = 3; if (n > 8) n = 8; document.getElementById('sublabelSizeRange').value = n; state.sublabelSizePt = n; applyTextSizes(); }
+
+function resetTextSizes() { state.nameSizePt = 9; state.roleSizePt = 6; state.sublabelSizePt = 4.5; if (document.getElementById('nameSizeRange')) document.getElementById('nameSizeRange').value = 9; if (document.getElementById('nameSizeNumber')) document.getElementById('nameSizeNumber').value = 9; if (document.getElementById('roleSizeRange')) document.getElementById('roleSizeRange').value = 6; if (document.getElementById('roleSizeNumber')) document.getElementById('roleSizeNumber').value = 6; if (document.getElementById('sublabelSizeRange')) document.getElementById('sublabelSizeRange').value = 4.5; if (document.getElementById('sublabelSizeNumber')) document.getElementById('sublabelSizeNumber').value = 4.5; applyTextSizes(); }
+
+/* ════════════════════════════════════
+   INIT
+════════════════════════════════════ */
+buildSwatches();
+if (!loadAutosave()) {
+  applyColor(state.primaryColor, true, true);
+  applyLogoSize(state.logoSizeMm, true);
+  applyTextSizes(true);
+  renderBadges(); // show empty state initially
+}
+</script>
+</body>
+</html>
